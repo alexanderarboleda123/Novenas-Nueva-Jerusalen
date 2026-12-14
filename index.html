@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Novena Nueva Jerusalén 2026</title>
+  <title>Escáner Novena Nueva Jerusalén 2026</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Fuente Inter -->
@@ -273,8 +273,31 @@
     }
 
     function normalizeCarnetCode(raw) {
-      const cleaned = String(raw || "").trim();
+      let cleaned = String(raw || "").trim();
       if (!cleaned) return "";
+
+      // Si el QR contiene un enlace de Google Forms prellenado, extraer solo el valor de entry.XXXXX
+      if (/^https?:\/\//i.test(cleaned)) {
+        try {
+          const url = new URL(cleaned);
+          let extracted = "";
+          for (const [key, value] of url.searchParams.entries()) {
+            if (key.startsWith("entry.") && value.trim()) {
+              extracted = value.trim();
+              break;
+            }
+          }
+          if (extracted) {
+            cleaned = extracted;
+          }
+        } catch (e) {
+          const match = cleaned.match(/entry\.\d+=([^&]+)/i);
+          if (match && match[1]) {
+            cleaned = decodeURIComponent(match[1]).trim();
+          }
+        }
+      }
+
       // Si es puramente numérico, quitar ceros a la izquierda para evitar duplicados (ej: "042" == "42")
       if (/^\d+$/.test(cleaned)) {
         return String(parseInt(cleaned, 10));

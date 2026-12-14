@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Escáner Novenas 2026</title>
+  <title>Novena Nueva Jerusalén 2026</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Fuente Inter -->
@@ -67,7 +67,7 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="text-gold-400 text-xl" aria-hidden="true">★</span>
-          <h1 class="text-lg font-extrabold tracking-tight text-white">Escáner Novenas 2026</h1>
+          <h1 class="text-lg font-extrabold tracking-tight text-white">Novena Nueva Jerusalén</h1>
         </div>
         <p id="today-date-label" class="text-xs text-emerald-200/80 mt-0.5 font-medium">Cargando fecha...</p>
       </div>
@@ -137,7 +137,7 @@
           type="text"
           inputmode="numeric"
           pattern="[0-9]*"
-          placeholder="Ej: 042"
+          placeholder="Ej: 42"
           autocomplete="off"
           class="flex-1 min-w-0 bg-forest-950 border border-forest-700 focus:border-gold-400 focus:outline-none rounded-xl px-3.5 py-3 text-base font-bold text-white placeholder:text-emerald-200/40"
         />
@@ -186,10 +186,10 @@
 
   <script>
     // =========================================================================
-    // CONFIGURACIÓN DE GOOGLE FORMS
+    // CONFIGURACIÓN DE GOOGLE FORMS - NOVENA NUEVA JERUSALÉN
     // =========================================================================
-    const FORM_ENDPOINT = "https://docs.google.com/forms/d/e/1FAIpQLSeDQsMJigDvL6EvNWePrsKRiN0FLulNBI5aTnhJ5N02pOKHQg/formResponse";
-    const FORM_FIELD = "entry.1517724188";
+    const FORM_ENDPOINT = "https://docs.google.com/forms/d/e/1FAIpQLScMbD7oliRzzAug1fKtZ-2Jcaab6umT__yuJfQeixO8G4Xw8w/formResponse";
+    const FORM_FIELD = "entry.1729993665";
     const COOLDOWN_MS = 3000; // 3 segundos de enfriamiento para el mismo código
 
     // =========================================================================
@@ -233,7 +233,7 @@
     }
 
     function getStorageKey() {
-      return `novenas_2026_scans_${getTodayKey()}`;
+      return `novena_nueva_jerusalen_2026_${getTodayKey()}`;
     }
 
     function loadTodayRecords() {
@@ -255,12 +255,31 @@
 
     function formatTodayLabel() {
       const now = new Date();
-      return now.toLocaleDateString("es-CO", {
+      const text = now.toLocaleDateString("es-CO", {
         weekday: "long",
         day: "numeric",
         month: "long",
         year: "numeric"
       });
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    function formatTimeNow() {
+      return new Date().toLocaleTimeString("es-CO", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function normalizeCarnetCode(raw) {
+      const cleaned = String(raw || "").trim();
+      if (!cleaned) return "";
+      // Si es puramente numérico, quitar ceros a la izquierda para evitar duplicados (ej: "042" == "42")
+      if (/^\d+$/.test(cleaned)) {
+        return String(parseInt(cleaned, 10));
+      }
+      return cleaned;
     }
 
     // =========================================================================
@@ -269,3 +288,311 @@
     function ensureAudioContext() {
       try {
         if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      } catch (e) {
+        // Ignorar si el navegador bloquea audio
+      }
+    }
+
+    function playBeep(type) {
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "success") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(1174.66, now + 0.08);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === "duplicate") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(349.23, now + 0.12);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(240, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+      } catch (e) {
+        // Silenciar errores de audio
+      }
+    }
+
+    function triggerVibration(pattern) {
+      if (navigator.vibrate) {
+        navigator.vibrate(pattern);
+      }
+    }
+
+    // =========================================================================
+    // INTERFAZ: BANNER E HISTORIAL
+    // =========================================================================
+    function setBanner(type, title, subtitle, autoReset = false) {
+      if (bannerTimeout) {
+        clearTimeout(bannerTimeout);
+        bannerTimeout = null;
+      }
+
+      const styles = {
+        idle: {
+          banner: "bg-forest-900/90 border-forest-700 text-emerald-100",
+          iconBg: "bg-forest-800",
+          icon: "📷"
+        },
+        scanning: {
+          banner: "bg-forest-900 border-gold-500/60 text-white",
+          iconBg: "bg-gold-500/20",
+          icon: "🎯"
+        },
+        success: {
+          banner: "bg-emerald-600 border-emerald-300 text-white shadow-lg shadow-emerald-900/50",
+          iconBg: "bg-emerald-800/60",
+          icon: "✅"
+        },
+        duplicate: {
+          banner: "bg-amber-500 border-amber-200 text-forest-950 shadow-lg",
+          iconBg: "bg-amber-700/25",
+          icon: "⚠️"
+        },
+        error: {
+          banner: "bg-rose-600 border-rose-300 text-white shadow-lg",
+          iconBg: "bg-rose-800/60",
+          icon: "❌"
+        }
+      };
+
+      const cfg = styles[type] || styles.idle;
+      elBanner.className = `rounded-2xl p-4 border-2 transition-all duration-200 flex items-center gap-3 ${cfg.banner}`;
+      elBannerIcon.className = `w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0 ${cfg.iconBg}`;
+      elBannerIcon.textContent = cfg.icon;
+      elBannerTitle.textContent = title;
+      elBannerSub.textContent = subtitle;
+
+      if (autoReset) {
+        bannerTimeout = setTimeout(() => {
+          if (isScanning) {
+            setBanner("scanning", "Escáner activo", "Apunta al siguiente código QR");
+          } else {
+            setBanner("idle", "Listo para escanear", 'Toca "Iniciar Escáner" para activar la cámara');
+          }
+        }, 2600);
+      }
+    }
+
+    function renderUI() {
+      const records = loadTodayRecords();
+      elTodayCount.textContent = records.length;
+
+      if (records.length === 0) {
+        historyList.innerHTML = `<li class="py-4 text-center text-xs text-emerald-200/60">Aún no hay registros hoy.</li>`;
+        return;
+      }
+
+      historyList.innerHTML = records.slice(0, 30).map((item) => {
+        const badge = item.source === "Manual"
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-forest-800 text-gold-400 font-semibold">Manual</span>`
+          : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 font-semibold">QR</span>`;
+
+        return `
+          <li class="py-2.5 flex items-center justify-between gap-2 text-sm">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <span class="font-bold text-white truncate">Carnet #${item.code}</span>
+              ${badge}
+            </div>
+            <span class="text-xs text-emerald-200/70 font-mono shrink-0">${item.time}</span>
+          </li>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // ENVÍO DE ASISTENCIA A GOOGLE FORMS
+    // =========================================================================
+    async function sendToGoogleForm(code) {
+      const formData = new URLSearchParams();
+      formData.append(FORM_FIELD, code);
+
+      await fetch(FORM_ENDPOINT, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: formData.toString()
+      });
+    }
+
+    async function processCode(rawCode, source = "QR") {
+      const code = normalizeCarnetCode(rawCode);
+      if (!code) {
+        setBanner("error", "Código inválido", "Ingresa o escanea un número de carnet válido", true);
+        playBeep("error");
+        return;
+      }
+
+      const now = Date.now();
+      if (source === "QR" && code === lastScannedCode && (now - lastScannedTime) < COOLDOWN_MS) {
+        return; // Ignorar relecturas inmediatas del mismo QR
+      }
+
+      lastScannedCode = code;
+      lastScannedTime = now;
+
+      const records = loadTodayRecords();
+      const alreadyScanned = records.some((r) => r.code === code);
+
+      if (toggleDuplicates.checked && alreadyScanned) {
+        playBeep("duplicate");
+        triggerVibration([100, 60, 100]);
+        setBanner("duplicate", `Carnet #${code} ya registrado`, "Este niño ya tiene asistencia hoy", true);
+        return;
+      }
+
+      try {
+        await sendToGoogleForm(code);
+
+        const newRecord = {
+          code,
+          time: formatTimeNow(),
+          source
+        };
+        records.unshift(newRecord);
+        saveTodayRecords(records);
+        renderUI();
+
+        playBeep("success");
+        triggerVibration(80);
+        setBanner("success", `¡Asistencia registrada! #${code}`, `Enviado a Google Sheets (${newRecord.time})`, true);
+      } catch (err) {
+        console.error("Error enviando a Google Forms:", err);
+        playBeep("error");
+        triggerVibration([150, 80, 150]);
+        setBanner("error", "Error de conexión", "Revisa el internet e intenta nuevamente", true);
+      }
+    }
+
+    // =========================================================================
+    // CONTROL DE CÁMARA (html5-qrcode)
+    // =========================================================================
+    async function startScanner() {
+      ensureAudioContext();
+      if (isScanning) return;
+
+      try {
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode("reader");
+        }
+
+        elPlaceholder.classList.add("hidden");
+        btnStart.classList.add("hidden");
+        btnStop.classList.remove("hidden");
+        setBanner("scanning", "Iniciando cámara...", "Permite el acceso a la cámara si el celular lo solicita");
+
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 220, height: 220 },
+            aspectRatio: 1.0
+          },
+          (decodedText) => {
+            processCode(decodedText, "QR");
+          },
+          () => {
+            // Errores normales mientras busca un QR en el cuadro
+          }
+        );
+
+        isScanning = true;
+        setBanner("scanning", "Escáner activo", "Apunta al código QR del carnet");
+      } catch (err) {
+        console.error("Error iniciando cámara:", err);
+        isScanning = false;
+        elPlaceholder.classList.remove("hidden");
+        btnStart.classList.remove("hidden");
+        btnStop.classList.add("hidden");
+        setBanner("error", "No se pudo abrir la cámara", "Verifica los permisos o usa HTTPS");
+      }
+    }
+
+    async function stopScanner() {
+      if (!isScanning || !html5QrCode) return;
+
+      try {
+        await html5QrCode.stop();
+        await html5QrCode.clear();
+      } catch (err) {
+        console.error("Error deteniendo cámara:", err);
+      } finally {
+        isScanning = false;
+        elPlaceholder.classList.remove("hidden");
+        btnStart.classList.remove("hidden");
+        btnStop.classList.add("hidden");
+        setBanner("idle", "Escáner detenido", 'Toca "Iniciar Escáner" para continuar');
+      }
+    }
+
+    // =========================================================================
+    // EVENTOS E INICIALIZACIÓN
+    // =========================================================================
+    btnStart.addEventListener("click", startScanner);
+    btnStop.addEventListener("click", stopScanner);
+
+    manualForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      ensureAudioContext();
+      const val = manualInput.value.trim();
+      if (!val) return;
+      processCode(val, "Manual");
+      manualInput.value = "";
+      manualInput.focus();
+    });
+
+    btnClearHistory.addEventListener("click", () => {
+      confirmModal.classList.remove("hidden");
+    });
+
+    modalCancel.addEventListener("click", () => {
+      confirmModal.classList.add("hidden");
+    });
+
+    modalConfirm.addEventListener("click", () => {
+      localStorage.removeItem(getStorageKey());
+      lastScannedCode = null;
+      lastScannedTime = 0;
+      renderUI();
+      confirmModal.classList.add("hidden");
+      setBanner("idle", "Historial local limpiado", "El contador de hoy volvió a 0", true);
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      elTodayDate.textContent = formatTodayLabel();
+      renderUI();
+    });
+  </script>
+</body>
+</html>

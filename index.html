@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Escáner Novenas 2026</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Librería html5-qrcode -->
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            forest: {
+              950: '#041c15',
+              900: '#072a20',
+              800: '#0d3d2f',
+              700: '#145340',
+            },
+            gold: {
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Ajustes mínimos para que el visor de html5-qrcode ocupe todo el ancho limpiamente */
+    #reader {
+      width: 100%;
+      border: none !important;
+      overflow: hidden;
+    }
+    #reader video {
+      width: 100% !important;
+      height: auto !important;
+      object-fit: cover;
+      border-radius: 0.75rem;
+    }
+    #reader__scan_region {
+      background: transparent !important;
+    }
+    #reader__dashboard {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-forest-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-gold-500 selection:text-forest-950">
+
+  <!-- Contenedor principal móvil -->
+  <div class="max-w-md mx-auto px-4 py-4 pb-10 flex flex-col gap-4">
+
+    <!-- Encabezado con contador diario -->
+    <header class="bg-forest-900 border border-forest-700/70 rounded-2xl p-4 shadow-lg flex items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-gold-400 text-xl" aria-hidden="true">★</span>
+          <h1 class="text-lg font-extrabold tracking-tight text-white">Escáner Novenas 2026</h1>
+        </div>
+        <p id="today-date-label" class="text-xs text-emerald-200/80 mt-0.5 font-medium">Cargando fecha...</p>
+      </div>
+      <div class="bg-forest-950/90 border border-gold-500/40 rounded-xl px-3.5 py-2 text-center min-w-[82px]">
+        <div id="today-count" class="text-2xl font-extrabold text-gold-400 leading-none">0</div>
+        <div class="text-[10px] uppercase tracking-wider text-emerald-200/70 font-semibold mt-1">Hoy</div>
+      </div>
+    </header>
+
+    <!-- Banner de estado grande y de alto contraste -->
+    <div id="status-banner" class="rounded-2xl p-4 border-2 transition-all duration-200 flex items-center gap-3 bg-forest-900/90 border-forest-700 text-emerald-100">
+      <div id="status-icon" class="w-10 h-10 rounded-full bg-forest-800 flex items-center justify-center text-xl shrink-0">
+        📷
+      </div>
+      <div class="min-w-0 flex-1">
+        <p id="status-title" class="font-bold text-base leading-tight">Listo para escanear</p>
+        <p id="status-subtitle" class="text-xs opacity-85 mt-0.5 truncate">Toca "Iniciar Escáner" para activar la cámara</p>
+      </div>
+    </div>
+
+    <!-- Sección de cámara continua -->
+    <section class="bg-forest-900 border border-forest-700/70 rounded-2xl p-3 shadow-lg flex flex-col gap-3">
+      <!-- Visor QR -->
+      <div class="relative w-full bg-black/80 rounded-xl overflow-hidden min-h-[250px] flex items-center justify-center border border-forest-700/60">
+        <div id="reader" class="w-full"></div>
+        <!-- Estado inactivo de la cámara -->
+        <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-forest-950/85">
+          <div class="w-16 h-16 rounded-2xl bg-forest-800/80 border border-gold-500/30 flex items-center justify-center mb-3 text-3xl">
+            📱
+          </div>
+          <p class="text-sm font-semibold text-emerald-100">Cámara en pausa</p>
+          <p class="text-xs text-emerald-200/70 mt-1 max-w-[240px]">Apunta al código QR del carnet. El registro se envía solo, sin tocar nada.</p>
+        </div>
+      </div>
+
+      <!-- Botones principales de control de cámara -->
+      <div class="grid grid-cols-1 gap-2">
+        <button id="btn-start" type="button" class="w-full py-3.5 px-4 rounded-xl bg-gold-500 hover:bg-gold-400 active:scale-[0.99] text-forest-950 font-extrabold text-base shadow-md transition flex items-center justify-center gap-2">
+          <span>▶</span>
+          <span>Iniciar Escáner</span>
+        </button>
+        <button id="btn-stop" type="button" class="hidden w-full py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white font-bold text-base shadow-md transition flex items-center justify-center gap-2">
+          <span>■</span>
+          <span>Detener Escáner</span>
+        </button>
+      </div>
+
+      <!-- Interruptor de protección contra duplicados -->
+      <div class="flex items-center justify-between bg-forest-950/70 border border-forest-700/60 rounded-xl px-3.5 py-2.5">
+        <div class="pr-3">
+          <p class="text-sm font-semibold text-white">Evitar duplicados hoy</p>
+          <p class="text-[11px] text-emerald-200/70">Bloquea carnets ya registrados esta noche</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input id="toggle-duplicates" type="checkbox" checked class="sr-only peer">
+          <div class="w-12 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+        </label>
+      </div>
+    </section>
+
+    <!-- Registro manual de respaldo -->
+    <section class="bg-forest-900 border border-forest-700/70 rounded-2xl p-4 shadow-lg">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-gold-400 mb-2.5">Respaldo manual (sin carnet)</h2>
+      <form id="manual-form" class="flex gap-2">
+        <input
+          id="manual-code"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          placeholder="Ej: 042"
+          autocomplete="off"
+          class="flex-1 min-w-0 bg-forest-950 border border-forest-700 focus:border-gold-400 focus:outline-none rounded-xl px-3.5 py-3 text-base font-bold text-white placeholder:text-emerald-200/40"
+        />
+        <button
+          type="submit"
+          class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold text-sm shadow transition shrink-0"
+        >
+          Registrar manual
+        </button>
+      </form>
+    </section>
+
+    <!-- Historial compacto de los últimos escaneos -->
+    <section class="bg-forest-900 border border-forest-700/70 rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gold-400">Últimos escaneos de hoy</h2>
+        <button id="btn-clear-history" type="button" class="text-xs text-rose-300 hover:text-rose-200 underline underline-offset-2 px-1 py-1">
+          Limpiar historial local
+        </button>
+      </div>
+
+      <ul id="history-list" class="divide-y divide-forest-800 max-h-60 overflow-y-auto">
+        <li class="py-4 text-center text-xs text-emerald-200/60">Aún no hay registros hoy.</li>
+      </ul>
+    </section>
+
+  </div>
+
+  <!-- Modal de confirmación personalizado (sin usar alert/confirm) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-forest-900 border border-forest-700 rounded-2xl max-w-xs w-full p-5 shadow-2xl">
+      <h3 class="text-base font-bold text-white">¿Limpiar historial local?</h3>
+      <p class="text-xs text-emerald-100/80 mt-2 leading-relaxed">
+        Esto reinicia el contador de hoy y permite volver a escanear carnets en este celular. <strong>No borra</strong> los datos ya enviados a tu hoja de Google.
+      </p>
+      <div class="mt-4 flex gap-2 justify-end">
+        <button id="modal-cancel" type="button" class="px-3.5 py-2 rounded-xl bg-forest-800 text-emerald-100 text-xs font-semibold hover:bg-forest-700">
+          Cancelar
+        </button>
+        <button id="modal-confirm" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500">
+          Sí, limpiar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE GOOGLE FORMS
+    // =========================================================================
+    const FORM_ENDPOINT = "https://docs.google.com/forms/d/e/1FAIpQLSeDQsMJigDvL6EvNWePrsKRiN0FLulNBI5aTnhJ5N02pOKHQg/formResponse";
+    const FORM_FIELD = "entry.1517724188";
+    const COOLDOWN_MS = 3000; // 3 segundos de enfriamiento para el mismo código
+
+    // =========================================================================
+    // ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    let html5QrCode = null;
+    let isScanning = false;
+    let audioCtx = null;
+    let lastScannedCode = null;
+    let lastScannedTime = 0;
+    let bannerTimeout = null;
+
+    // Referencias DOM
+    const elTodayDate = document.getElementById("today-date-label");
+    const elTodayCount = document.getElementById("today-count");
+    const elBanner = document.getElementById("status-banner");
+    const elBannerIcon = document.getElementById("status-icon");
+    const elBannerTitle = document.getElementById("status-title");
+    const elBannerSub = document.getElementById("status-subtitle");
+    const elPlaceholder = document.getElementById("camera-placeholder");
+    const btnStart = document.getElementById("btn-start");
+    const btnStop = document.getElementById("btn-stop");
+    const toggleDuplicates = document.getElementById("toggle-duplicates");
+    const manualForm = document.getElementById("manual-form");
+    const manualInput = document.getElementById("manual-code");
+    const historyList = document.getElementById("history-list");
+    const btnClearHistory = document.getElementById("btn-clear-history");
+    const confirmModal = document.getElementById("confirm-modal");
+    const modalCancel = document.getElementById("modal-cancel");
+    const modalConfirm = document.getElementById("modal-confirm");
+
+    // =========================================================================
+    // UTILIDADES DE FECHA Y ALMACENAMIENTO LOCAL (localStorage)
+    // =========================================================================
+    function getTodayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getStorageKey() {
+      return `novenas_2026_scans_${getTodayKey()}`;
+    }
+
+    function loadTodayRecords() {
+      try {
+        const raw = localStorage.getItem(getStorageKey());
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveTodayRecords(records) {
+      try {
+        localStorage.setItem(getStorageKey(), JSON.stringify(records));
+      } catch (e) {
+        console.error("No se pudo guardar en localStorage:", e);
+      }
+    }
+
+    function formatTodayLabel() {
+      const now = new Date();
+      return now.toLocaleDateString("es-CO", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    }
+
+    // =========================================================================
+    // AUDIO (Web Audio API) Y VIBRACIÓN
+    // =========================================================================
+    function ensureAudioContext() {
+      try {
+        if (!audioCtx) {
